@@ -1,0 +1,138 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Analysis History — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h2 fw-bold mb-1">Analysis History</h1>
+      <p class="text-muted mb-0">
+        {{ total_count }} saved analys{{ total_count|pluralize:"is,es" }} under your account.
+      </p>
+    </div>
+    <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary">New Analysis</a>
+  </div>
+
+  <div class="app-card p-3 p-md-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="historySearch" class="form-label small fw-semibold text-muted mb-1">
+          Search by role or filename
+        </label>
+        <input
+          id="historySearch"
+          type="search"
+          name="q"
+          value="{{ search_query }}"
+          class="form-control"
+          placeholder="e.g., Django Developer or resume.pdf"
+        />
+      </div>
+      <div class="col-md-3">
+        <label for="historySort" class="form-label small fw-semibold text-muted mb-1">Sort by</label>
+        <select id="historySort" name="sort" class="form-select">
+          <option value="newest" {% if current_sort == "newest" %}selected{% endif %}>Newest first</option>
+          <option value="oldest" {% if current_sort == "oldest" %}selected{% endif %}>Oldest first</option>
+          <option value="score_desc" {% if current_sort == "score_desc" %}selected{% endif %}>Highest similarity</option>
+          <option value="score_asc" {% if current_sort == "score_asc" %}selected{% endif %}>Lowest similarity</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Apply</button>
+        {% if search_query or current_sort != "newest" %}
+          <a href="{% url 'analyzer:analysis_list' %}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="app-card p-3 p-md-4">
+    {% if page_obj.object_list %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr class="text-muted small">
+              <th scope="col">Target Role</th>
+              <th scope="col">Resume</th>
+              <th scope="col">TF-IDF Similarity</th>
+              <th scope="col">Skill Match</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for analysis in page_obj %}
+              <tr>
+                <td class="fw-semibold">
+                  <a href="{% url 'analyzer:analysis_detail' analysis.pk %}" class="text-decoration-none text-dark">
+                    {{ analysis.display_title }}
+                  </a>
+                </td>
+                <td class="text-muted small">{{ analysis.resume.original_filename }}</td>
+                <td>
+                  <span class="score-badge score-badge-{{ analysis.score_tier }}">
+                    {{ analysis.similarity_score|floatformat:1 }}%
+                  </span>
+                </td>
+                <td class="small">
+                  <span class="text-success fw-semibold">{{ analysis.matched_skills|length }} matched</span>
+                  <span class="text-muted mx-1">/</span>
+                  <span class="text-warning-emphasis fw-semibold">{{ analysis.missing_skills|length }} missing</span>
+                </td>
+                <td class="small text-muted text-nowrap">{{ analysis.created_at|date:"M d, Y" }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'analyzer:analysis_detail' analysis.pk %}" class="btn btn-sm btn-outline-primary">
+                    View
+                  </a>
+                  <a href="{% url 'analyzer:analysis_delete' analysis.pk %}" class="btn btn-sm btn-outline-danger">
+                    Delete
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <nav aria-label="Analysis history pagination" class="mt-4">
+          <ul class="pagination justify-content-center mb-0">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&amp;q={{ search_query|urlencode }}&amp;sort={{ current_sort }}">Previous</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Previous</span></li>
+            {% endif %}
+
+            <li class="page-item disabled">
+              <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            </li>
+
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&amp;q={{ search_query|urlencode }}&amp;sort={{ current_sort }}">Next</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Next</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="text-center py-5">
+        {% if search_query %}
+          <h2 class="h5 fw-bold mb-2">No matching analyses found</h2>
+          <p class="text-muted mb-3">Try a different search term or clear your filters.</p>
+          <a href="{% url 'analyzer:analysis_list' %}" class="btn btn-outline-secondary">Show All Analyses</a>
+        {% else %}
+          <h2 class="h5 fw-bold mb-2">No saved analyses yet</h2>
+          <p class="text-muted mb-3">Run your first resume comparison to build your history.</p>
+          <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary">Analyze a Resume</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

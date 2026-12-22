@@ -1,0 +1,51 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Create Account — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-5 d-flex justify-content-center">
+  <div class="app-card auth-card p-4 p-md-5">
+    <h1 class="h3 fw-bold mb-1">Create your account</h1>
+    <p class="text-muted mb-4">Keep your resumes and job-match reports private and organized.</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger small" role="alert">
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="mb-3">
+          <label for="{{ field.id_for_label }}" class="form-label fw-semibold">
+            {{ field.label }}
+          </label>
+          {{ field }}
+          {% if field.help_text %}
+            <div class="form-text small">{{ field.help_text|safe }}</div>
+          {% endif %}
+          {% if field.errors %}
+            <div class="invalid-feedback d-block">
+              {% for error in field.errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="btn btn-primary w-100 py-2 mt-2">Create account</button>
+    </form>
+
+    <hr class="my-4" />
+    <p class="text-center small text-muted mb-0">
+      Already have an account?
+      <a href="{% url 'login' %}" class="fw-semibold text-decoration-none">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}AI Resume Analyzer — Match Your Resume to Any Role{% endblock %}
+
+{% block content %}
+<section class="hero-section py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-7">
+        <span class="hero-badge mb-3">Local NLP &amp; ML &bull; Transparent &amp; Private</span>
+        <h1 class="hero-title display-5 mb-3">
+          See how well your resume matches your target job description.
+        </h1>
+        <p class="lead text-muted mb-4">
+          Upload a PDF resume, paste a job description, and get an explainable breakdown of
+          text similarity, matched skills, missing skills, and practical improvements — built with
+          Django, PyMuPDF, and scikit-learn TF-IDF cosine similarity.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3">
+          {% if user.is_authenticated %}
+            <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary btn-lg px-4">
+              Analyze a Resume
+            </a>
+            <a href="{% url 'analyzer:dashboard' %}" class="btn btn-outline-secondary btn-lg px-4">
+              Go to Dashboard
+            </a>
+          {% else %}
+            <a href="{% url 'analyzer:register' %}" class="btn btn-primary btn-lg px-4">
+              Get Started Free
+            </a>
+            <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-lg px-4">
+              Log in
+            </a>
+          {% endif %}
+        </div>
+
+        <p class="small text-muted mt-3 mb-0">
+          No external AI API keys required. Your uploaded resumes stay isolated to your account.
+        </p>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="app-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="small fw-semibold text-uppercase text-muted">Example Breakdown</span>
+            <span class="badge text-bg-light border">Advisory Preview</span>
+          </div>
+
+          <div class="d-flex align-items-center gap-4 mb-4">
+            <div class="score-ring score-high" data-score="72" aria-label="Sample 72 percent similarity">
+              <div class="score-ring-content">
+                <div class="score-ring-value">72%</div>
+                <div class="score-ring-caption">TF-IDF</div>
+              </div>
+            </div>
+            <div>
+              <h2 class="h6 fw-bold mb-1">Clear, explainable metrics</h2>
+              <p class="small text-muted mb-0">
+                Compare exact keyword overlap alongside categorized technical and soft skills —
+                never a mysterious black-box score.
+              </p>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-2">Matched skills</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="skill-pill skill-pill-matched"><span aria-hidden="true">&#10003;</span> Python</span>
+              <span class="skill-pill skill-pill-matched"><span aria-hidden="true">&#10003;</span> Django</span>
+              <span class="skill-pill skill-pill-matched"><span aria-hidden="true">&#10003;</span> SQL</span>
+              <span class="skill-pill skill-pill-matched"><span aria-hidden="true">&#10003;</span> Git</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="small fw-semibold text-muted mb-2">Missing from resume</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="skill-pill skill-pill-missing"><span aria-hidden="true">&#33;</span> Docker</span>
+              <span class="skill-pill skill-pill-missing"><span aria-hidden="true">&#33;</span> PostgreSQL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="h3 fw-bold mb-2">How it works</h2>
+      <p class="text-muted mb-0">Three straightforward steps to review and improve your resume.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="app-card p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="step-number">1</span>
+            <h3 class="h5 fw-bold mb-0">Upload your PDF</h3>
+          </div>
+          <p class="text-muted mb-0">
+            Securely upload a text-based PDF resume (up to 5 MB). Files are checked for valid PDF
+            structure and safely parsed using PyMuPDF.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="app-card p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="step-number">2</span>
+            <h3 class="h5 fw-bold mb-0">Paste a job description</h3>
+          </div>
+          <p class="text-muted mb-0">
+            Provide the role description you are targeting. Our pipeline normalizes both texts,
+            runs TF-IDF cosine similarity, and checks a curated skill dictionary.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="app-card p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="step-number">3</span>
+            <h3 class="h5 fw-bold mb-0">Review actionable gaps</h3>
+          </div>
+          <p class="text-muted mb-0">
+            Inspect matched and missing skills by category, overlapping keywords, and practical
+            suggestions. Save every run in your private history.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="h3 fw-bold mb-2">Built for clarity and privacy</h2>
+      <p class="text-muted mb-0">Designed with honest NLP metrics and solid web security defaults.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-icon mb-3" aria-hidden="true">&#9878;</div>
+        <h3 class="h6 fw-bold">Explainable Scoring</h3>
+        <p class="small text-muted mb-0">
+          Uses scikit-learn TF-IDF and cosine similarity with top shared keywords — no fabricated
+          hiring odds.
+        </p>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-icon mb-3" aria-hidden="true">&#9776;</div>
+        <h3 class="h6 fw-bold">Categorized Skills</h3>
+        <p class="small text-muted mb-0">
+          Groups skills across languages, frameworks, AI/ML, databases, cloud/DevOps, tools, and
+          soft skills.
+        </p>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-icon mb-3" aria-hidden="true">&#128274;</div>
+        <h3 class="h6 fw-bold">Per-User Isolation</h3>
+        <p class="small text-muted mb-0">
+          Every resume and saved analysis is protected by Django authentication and strict
+          ownership checks.
+        </p>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-icon mb-3" aria-hidden="true">&#128465;</div>
+        <h3 class="h6 fw-bold">Full Delete Control</h3>
+        <p class="small text-muted mb-0">
+          Remove any analysis at any time with confirmation; orphaned PDF files are deleted from
+          local storage too.
+        </p>
+      </div>
+    </div>
+
+    <div class="advisory-note mt-5">
+      <strong>Important note:</strong> Automated text extraction and dictionary matching can miss
+      synonyms, formatting, or scanned image text. Treat similarity percentages as helpful guidance
+      for tailoring your resume — not as an official ATS score or guarantee of hiring outcomes.
+    </div>
+  </div>
+</section>
+{% endblock %}

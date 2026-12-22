@@ -1,0 +1,94 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Analyze Resume — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Analyze a Resume</h1>
+        <p class="text-muted mb-0">
+          Upload your PDF resume and paste a target job description to generate an explainable match report.
+        </p>
+      </div>
+
+      <div class="app-card p-4 p-md-5">
+        <form method="post" enctype="multipart/form-data" novalidate data-analyze-form>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mb-4">
+            <label for="{{ form.resume_file.id_for_label }}" class="form-label fw-semibold">
+              {{ form.resume_file.label }} <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <div class="upload-dropzone" data-upload-dropzone>
+              <div class="mb-2 fw-semibold text-dark">Drop your PDF here or browse from your device</div>
+              {{ form.resume_file }}
+              <div class="form-text mt-2" data-file-feedback>
+                PDF format only, up to {{ max_upload_mb }} MB. Text-based PDFs work best (scanned image PDFs cannot be parsed without OCR).
+              </div>
+            </div>
+            {% if form.resume_file.errors %}
+              <div class="invalid-feedback d-block mt-2">
+                {% for error in form.resume_file.errors %}{{ error }}{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.job_title.id_for_label }}" class="form-label fw-semibold">
+              {{ form.job_title.label }}
+            </label>
+            {{ form.job_title }}
+            <div class="form-text">
+              Adding a label helps you recognize this comparison later in your analysis history.
+            </div>
+            {% if form.job_title.errors %}
+              <div class="invalid-feedback d-block">
+                {% for error in form.job_title.errors %}{{ error }}{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-baseline">
+              <label for="{{ form.job_description.id_for_label }}" class="form-label fw-semibold">
+                {{ form.job_description.label }} <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <span class="small text-muted" data-jd-counter></span>
+            </div>
+            {{ form.job_description }}
+            <div class="form-text">{{ form.job_description.help_text }}</div>
+            {% if form.job_description.errors %}
+              <div class="invalid-feedback d-block">
+                {% for error in form.job_description.errors %}{{ error }}{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="advisory-note mb-4">
+            <strong>Privacy &amp; guidance:</strong> Your PDF is stored privately under your account so you
+            can revisit or delete the analysis later. Matching is powered locally by PyMuPDF, a curated skill
+            dictionary, and scikit-learn TF-IDF cosine similarity.
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <a href="{% url 'analyzer:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-lg px-4" data-submit-btn>
+              Analyze Match
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

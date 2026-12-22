@@ -1,0 +1,265 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}{{ analysis.display_title }} — Analysis Results{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
+    <div>
+      <a href="{% url 'analyzer:analysis_list' %}" class="small text-decoration-none d-inline-block mb-2">
+        &larr; Back to analysis history
+      </a>
+      <h1 class="h2 fw-bold mb-1">{{ analysis.display_title }}</h1>
+      <p class="text-muted mb-0">
+        Resume: <strong class="text-dark">{{ analysis.resume.original_filename }}</strong>
+        {% if analysis.resume.page_count %}
+          ({{ analysis.resume.page_count }} page{{ analysis.resume.page_count|pluralize }})
+        {% endif %}
+        &bull; Analyzed {{ analysis.created_at|date:"M d, Y \a\t g:i A" }}
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary">Analyze Another Resume</a>
+      <a href="{% url 'analyzer:analysis_delete' analysis.pk %}" class="btn btn-outline-danger">Delete</a>
+    </div>
+  </div>
+
+  {% if analysis.warnings %}
+    <div class="alert alert-warning" role="alert">
+      <div class="fw-semibold mb-1">Analysis notes</div>
+      <ul class="mb-0 ps-3 small">
+        {% for warning in analysis.warnings %}
+          <li>{{ warning }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <!-- Summary Score Card -->
+  <div class="app-card p-4 p-md-5 mb-4">
+    <div class="row align-items-center gy-4">
+      <div class="col-md-auto d-flex justify-content-center">
+        <div
+          class="score-ring score-{{ analysis.score_tier }}"
+          data-score="{{ analysis.similarity_score|floatformat:1 }}"
+          role="img"
+          aria-label="TF-IDF text similarity score is {{ analysis.similarity_score|floatformat:1 }} percent"
+        >
+          <div class="score-ring-content">
+            <div class="score-ring-value">{{ analysis.similarity_score|floatformat:1 }}%</div>
+            <div class="score-ring-caption">TF-IDF</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="score-badge score-badge-{{ analysis.score_tier }}">
+            {{ analysis.score_label|default:"Similarity Summary" }}
+          </span>
+          <span class="badge text-bg-light border">Advisory Only</span>
+        </div>
+        <p class="mb-3">{{ analysis.score_explanation }}</p>
+        <p class="small text-muted mb-0">
+          This percentage measures <strong>TF-IDF cosine similarity</strong> (shared weighted wording
+          between your resume text and the job description). It is <strong>not</strong> an official
+          ATS score or hiring probability.
+        </p>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="bg-light border rounded-3 p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-muted fw-semibold">Skill Dictionary Coverage</span>
+            <span class="fw-bold">
+              {% if analysis.skill_match_score is not None %}
+                {{ analysis.skill_match_score|floatformat:1 }}%
+              {% else %}
+                N/A
+              {% endif %}
+            </span>
+          </div>
+          {% if analysis.skill_match_score is not None %}
+            <div
+              class="progress mb-3"
+              style="height: 10px;"
+              role="progressbar"
+              aria-valuenow="{{ analysis.skill_match_score|floatformat:0 }}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="Skill match coverage"
+            >
+              <div
+                class="progress-bar bg-success"
+                style="width: {{ analysis.skill_match_score|floatformat:1 }}%;"
+              ></div>
+            </div>
+          {% endif %}
+          <div class="row text-center g-2">
+            <div class="col-4">
+              <div class="fw-bold text-success fs-5">{{ matched_count }}</div>
+              <div class="small text-muted">Matched</div>
+            </div>
+            <div class="col-4">
+              <div class="fw-bold text-warning-emphasis fs-5">{{ missing_count }}</div>
+              <div class="small text-muted">Missing</div>
+            </div>
+            <div class="col-4">
+              <div class="fw-bold text-primary fs-5">{{ extra_count }}</div>
+              <div class="small text-muted">Other</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matched & Missing Skills -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="app-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Matched Skills</h2>
+          <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+            {{ matched_count }} found
+          </span>
+        </div>
+
+        {% if matched_by_category %}
+          {% for category, skills in matched_by_category.items %}
+            <div class="mb-3">
+              <div class="small fw-semibold text-muted mb-2">{{ category }}</div>
+              <div class="d-flex flex-wrap gap-2">
+                {% for skill in skills %}
+                  <span class="skill-pill skill-pill-matched">
+                    <span aria-hidden="true">&#10003;</span>
+                    <span>{{ skill }}</span>
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">
+            No overlapping skills from our curated dictionary were detected between your resume and
+            this job description.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="app-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Missing Skills</h2>
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+            {{ missing_count }} not detected
+          </span>
+        </div>
+
+        {% if missing_by_category %}
+          {% for category, skills in missing_by_category.items %}
+            <div class="mb-3">
+              <div class="small fw-semibold text-muted mb-2">{{ category }}</div>
+              <div class="d-flex flex-wrap gap-2">
+                {% for skill in skills %}
+                  <span class="skill-pill skill-pill-missing">
+                    <span aria-hidden="true">&#33;</span>
+                    <span>{{ skill }}</span>
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+          <p class="small text-muted mb-0 mt-2">
+            Only add skills you genuinely possess and can demonstrate in an interview.
+          </p>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No dictionary skills from the job description were missing from your resume. Still
+            review the posting manually for niche tools or domain terms.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommendations & Overlapping Terms -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="app-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-3">Actionable Recommendations</h2>
+        {% if analysis.recommendations %}
+          <ul class="list-unstyled recommendation-list mb-0">
+            {% for rec in analysis.recommendations %}
+              <li class="d-flex gap-3">
+                <span class="step-number mt-1" aria-hidden="true">{{ forloop.counter }}</span>
+                <span>{{ rec }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">No specific recommendations were generated for this analysis.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="app-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-3">Top Overlapping Keywords</h2>
+        <p class="small text-muted">
+          Terms and short phrases that contributed most to your TF-IDF cosine similarity score.
+        </p>
+        {% if analysis.top_matching_terms %}
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            {% for term in analysis.top_matching_terms %}
+              <span class="skill-pill skill-pill-neutral">{{ term }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-4">No strong shared keywords were extracted.</p>
+        {% endif %}
+
+        {% if extra_by_category %}
+          <hr />
+          <h3 class="h6 fw-bold mb-2">Additional Skills on Your Resume</h3>
+          <p class="small text-muted mb-2">
+            Skills found in your resume that were not listed in this job description.
+          </p>
+          {% for category, skills in extra_by_category.items %}
+            <div class="mb-2">
+              <div class="small fw-semibold text-muted mb-1">{{ category }}</div>
+              <div class="d-flex flex-wrap gap-2">
+                {% for skill in skills %}
+                  <span class="skill-pill skill-pill-extra">{{ skill }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Submitted Job Description (Collapsible) -->
+  <div class="app-card p-4">
+    <div class="d-flex justify-content-between align-items-center">
+      <h2 class="h5 fw-bold mb-0">Submitted Job Description</h2>
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#jdCollapse"
+        aria-expanded="false"
+        aria-controls="jdCollapse"
+      >
+        Show / Hide
+      </button>
+    </div>
+    <div class="collapse mt-3" id="jdCollapse">
+      <div class="bg-light border rounded-3 p-3 job-description-preview">{{ analysis.job_description }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

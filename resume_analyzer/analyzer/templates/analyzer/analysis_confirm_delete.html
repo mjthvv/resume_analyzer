@@ -1,0 +1,51 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Delete Analysis — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="app-card p-4 p-md-5">
+        <h1 class="h3 fw-bold text-danger mb-3">Delete Analysis?</h1>
+        <p class="mb-3">
+          You are about to permanently delete the following analysis:
+        </p>
+
+        <div class="bg-light border rounded-3 p-3 mb-3">
+          <div class="fw-bold">{{ analysis.display_title }}</div>
+          <div class="small text-muted">
+            Resume: {{ analysis.resume.original_filename }} &bull;
+            Score: {{ analysis.similarity_score|floatformat:1 }}% &bull;
+            {{ analysis.created_at|date:"M d, Y" }}
+          </div>
+        </div>
+
+        <div class="alert alert-warning small" role="alert">
+          <strong>What will be deleted:</strong>
+          <ul class="mb-0 mt-1 ps-3">
+            <li>This saved analysis record, its job description, and skill breakdown.</li>
+            {% if will_delete_resume %}
+              <li>The uploaded PDF file (<code>{{ analysis.resume.original_filename }}</code>) and its extracted text, since no other analysis references it.</li>
+            {% else %}
+              <li>The uploaded PDF file will be kept because another saved analysis still uses it.</li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <p class="small text-muted mb-4">This action cannot be undone.</p>
+
+        <form method="post" class="d-flex flex-wrap gap-2 justify-content-end">
+          {% csrf_token %}
+          <a href="{% url 'analyzer:analysis_detail' analysis.pk %}" class="btn btn-outline-secondary">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-danger">
+            Yes, Delete Permanently
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

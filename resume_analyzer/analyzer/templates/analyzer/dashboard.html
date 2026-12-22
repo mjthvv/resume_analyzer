@@ -1,0 +1,123 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Dashboard — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h2 fw-bold mb-1">Dashboard</h1>
+      <p class="text-muted mb-0">Welcome back, {{ user.username }}. Here is a summary of your resume analyses.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'analyzer:analysis_list' %}" class="btn btn-outline-secondary">View History</a>
+      <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary">New Analysis</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="app-card p-3 p-md-4 h-100">
+        <div class="stat-label mb-2">Total Analyses</div>
+        <div class="stat-value">{{ total_analyses }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="app-card p-3 p-md-4 h-100">
+        <div class="stat-label mb-2">Uploaded Resumes</div>
+        <div class="stat-value">{{ total_resumes }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="app-card p-3 p-md-4 h-100">
+        <div class="stat-label mb-2">Average Similarity</div>
+        <div class="stat-value">
+          {% if avg_score is not None %}{{ avg_score|floatformat:1 }}%{% else %}&mdash;{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="app-card p-3 p-md-4 h-100">
+        <div class="stat-label mb-2">Highest Similarity</div>
+        <div class="stat-value">
+          {% if best_score is not None %}{{ best_score|floatformat:1 }}%{% else %}&mdash;{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">Recent Analyses</h2>
+      {% if total_analyses > 5 %}
+        <a href="{% url 'analyzer:analysis_list' %}" class="small fw-semibold text-decoration-none">
+          See all ({{ total_analyses }}) &rarr;
+        </a>
+      {% endif %}
+    </div>
+
+    {% if recent_analyses %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr class="text-muted small">
+              <th scope="col">Target Role</th>
+              <th scope="col">Resume</th>
+              <th scope="col">TF-IDF Similarity</th>
+              <th scope="col">Matched / Missing</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for analysis in recent_analyses %}
+              <tr>
+                <td class="fw-semibold">
+                  <a href="{% url 'analyzer:analysis_detail' analysis.pk %}" class="text-decoration-none text-dark">
+                    {{ analysis.display_title }}
+                  </a>
+                </td>
+                <td class="text-muted small">{{ analysis.resume.original_filename }}</td>
+                <td>
+                  <span class="score-badge score-badge-{{ analysis.score_tier }}">
+                    {{ analysis.similarity_score|floatformat:1 }}%
+                  </span>
+                </td>
+                <td class="small">
+                  <span class="text-success fw-semibold">{{ analysis.matched_skills|length }} matched</span>
+                  <span class="text-muted mx-1">/</span>
+                  <span class="text-warning-emphasis fw-semibold">{{ analysis.missing_skills|length }} missing</span>
+                </td>
+                <td class="small text-muted">{{ analysis.created_at|date:"M d, Y" }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'analyzer:analysis_detail' analysis.pk %}" class="btn btn-sm btn-outline-primary">
+                    View
+                  </a>
+                  <a href="{% url 'analyzer:analysis_delete' analysis.pk %}" class="btn btn-sm btn-outline-danger">
+                    Delete
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <h3 class="h5 fw-bold mb-2">No analyses yet</h3>
+        <p class="text-muted mb-4">
+          Upload a PDF resume and paste a job description to see your skill match and TF-IDF score.
+        </p>
+        <a href="{% url 'analyzer:analyze' %}" class="btn btn-primary px-4">
+          Run Your First Analysis
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="advisory-note mt-4">
+    <strong>Reminder:</strong> Similarity percentages reflect text overlap (TF-IDF cosine similarity)
+    between your resume and the job description. They are guidance only and do not predict hiring outcomes.
+  </div>
+</div>
+{% endblock %}
